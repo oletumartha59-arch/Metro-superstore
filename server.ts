@@ -10,6 +10,43 @@ const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT) || 3000;
 const MODEL_NAME = 'gemini-4-hydrogen';
+const DATA_DIR = path.resolve(__dirname, 'data');
+const SAVED_DATASET_PATH = path.join(DATA_DIR, 'saved-dataset.json');
+
+interface PersistedDatasetRecord {
+  sheetName: string;
+  sourceType: 'csv' | 'uploaded' | 'live';
+  updatedAt: string;
+  savedAt: string;
+  csvText?: string;
+  payload?: unknown;
+}
+
+async function readSavedDataset(): Promise<PersistedDatasetRecord | null> {
+  try {
+    if (!fs.existsSync(SAVED_DATASET_PATH)) {
+      return null;
+    }
+    const raw = await fs.promises.readFile(SAVED_DATASET_PATH, 'utf8');
+    const parsed = JSON.parse(raw) as PersistedDatasetRecord;
+    if (!parsed || typeof parsed !== 'object' || typeof parsed.sheetName !== 'string') {
+      return null;
+    }
+    if (!parsed.csvText && !parsed.payload) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+async function writeSavedDataset(record: PersistedDatasetRecord): Promise<void> {
+  await fs.promises.mkdir(DATA_DIR, { recursive: true });
+  const tempPath = `${SAVED_DATASET_PATH}.${Date.now()}.tmp`;
+  await fs.promises.writeFile(tempPath, JSON.stringify(record), 'utf8');
+  await fs.promises.rename(tempPath, SAVED_DATASET_PATH);
+}
 
 interface ChatTurn {
   role: 'user' | 'assistant';
@@ -61,7 +98,69 @@ async function generateWithRetry(
 
 async function startServer() {
   const app = express();
-  app.use(express.json({ limit: '2mb' }));
+  app.use(express.json({ limit: '25mb' }));
+
+  app.get('/api/dataset', async (_req, res) => {
+    try {
+      const saved = await readSavedDataset();
+      if (!saved) {
+        res.json({ ok: true, exists: false });
+        return;
+      }
+      res.json({ ok: true, exists: true, dataset: saved });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      res.status(500).json({ ok: false, error: `Failed to read saved dataset: ${msg}` });
+    }
+  });
+
+  app.post('/api/dataset', async (req, res) => {
+    try {
+      const body = req.body as Partial<PersistedDatasetRecord>;
+      const sheetName =
+        typeof body.sheetName === 'string' && body.sheetName.trim()
+          ? body.sheetName.trim().slice(0, 140)
+          : 'Metro Superstore Dataset';
+      const sourceType =
+        body.sourceType === 'csv' || body.sourceType === 'live' || body.sourceType === 'uploaded'
+          ? body.sourceType
+          : 'uploaded';
+      const updatedAt =
+        typeof body.updatedAt === 'string' && body.updatedAt.trim()
+          ? body.updatedAt
+          : new Date().toISOString();
+
+      const hasCsv = typeof body.csvText === 'string' && body.csvText.trim().length > 0;
+      const hasPayload =
+        body.payload &&
+        typeof body.payload === 'object' &&
+        Array.isArray((body.payload as { rows?: unknown[] }).rows);
+
+      if (!hasCsv && !hasPayload) {
+        res.status(400).json({
+          ok: false,
+          error: 'Dataset payload must include valid CSV text or parsed sheet rows.',
+        });
+        return;
+      }
+
+      const savedAt = new Date().toISOString();
+      const record: PersistedDatasetRecord = {
+        sheetName,
+        sourceType,
+        updatedAt,
+        savedAt,
+        ...(hasCsv ? { csvText: body.csvText } : {}),
+        ...(hasPayload ? { payload: body.payload } : {}),
+      };
+
+      await writeSavedDataset(record);
+      res.json({ ok: true, savedAt });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      res.status(500).json({ ok: false, error: `Failed to save dataset: ${msg}` });
+    }
+  });
 
   app.post('/api/assistant', async (req, res) => {
     try {

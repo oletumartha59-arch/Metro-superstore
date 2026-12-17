@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   FilterState,
   LoadError,
   PageId,
+  PersistedDatasetRecord,
   RawSheetResponse,
   SalesStarModel,
   TrendGranularity,
@@ -10,6 +11,13 @@ import {
 import { buildSampleSheetResponse } from './data/sampleData';
 import { cleanAndValidateSheet } from './utils/dataCleaning';
 import { parseCsvToSheetResponse } from './utils/csvParser';
+import {
+  loadPersistedDatasetFromIndexedDb,
+  loadPersistedDatasetFromServer,
+  persistDatasetEverywhere,
+  savePersistedDatasetToIndexedDb,
+  savePersistedDatasetToServer,
+} from './utils/datasetPersistence';
 import { useAnalytics } from './hooks/useAnalytics';
 import {
   DEFAULT_FILTERS,
@@ -66,10 +74,12 @@ export default function App() {
   const [appsScriptUrl, setAppsScriptUrl] = useState<string>(() => readStoredUrl());
   const [model, setModel] = useState<SalesStarModel | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isSavingDataset, setIsSavingDataset] = useState<boolean>(false);
   const [loadError, setLoadError] = useState<LoadError | null>(null);
   const [thresholdPct, setThresholdPct] = useState<number>(20);
   const [granularity, setGranularity] = useState<TrendGranularity>('monthly');
   const [txFlaggedOnlyIntent, setTxFlaggedOnlyIntent] = useState<boolean>(false);
+  const lastLivePayloadRef = useRef<RawSheetResponse | null>(null);
 
   // Sync page + filters to URL query string
   useEffect(() => {
@@ -80,7 +90,7 @@ export default function App() {
     const samplePayload = buildSampleSheetResponse();
     const { model: cleaned } = cleanAndValidateSheet(samplePayload, 'sample');
     if (cleaned) {
-      setModel(cleaned);
+      setModel({ ...cleaned, isSavedToSite: false });
     }
     if (!preserveError) {
       setLoadError(null);
@@ -88,7 +98,34 @@ export default function App() {
     setIsLoading(false);
   }, []);
 
-  const loadCase1Csv = useCallback(
+  const hydrateFromPersistedRecord = useCallback(
+    (record: PersistedDatasetRecord): SalesStarModel | null => {
+      if (record.csvText) {
+        const payload = parseCsvToSheetResponse(record.csvText, record.sheetName);
+        payload.updatedAt = record.updatedAt;
+        const { model: cleaned } = cleanAndValidateSheet(
+          payload,
+          record.sourceType === 'csv' ? 'csv' : 'uploaded'
+        );
+        if (!cleaned) return null;
+        return { ...cleaned, isSavedToSite: true };
+      }
+      if (record.payload) {
+        const { model: cleaned } = cleanAndValidateSheet(record.payload, 'uploaded');
+        if (!cleaned) return null;
+        return {
+          ...cleaned,
+          sheetName: record.sheetName || cleaned.sheetName,
+          updatedAt: record.updatedAt || cleaned.updatedAt,
+          isSavedToSite: true,
+        };
+      }
+      return null;
+    },
+    []
+  );
+
+  const loadCase1CsvAndSave = useCallback(
     async (preserveError = false) => {
       setIsLoading(true);
       if (!preserveError) {
@@ -116,7 +153,18 @@ export default function App() {
           }
           return;
         }
-        setModel(cleaned);
+
+        const nowIso = new Date().toISOString();
+        const record: PersistedDatasetRecord = {
+          sheetName: cleaned.sheetName,
+          sourceType: 'csv',
+          updatedAt: nowIso,
+          savedAt: nowIso,
+          csvText,
+        };
+        await persistDatasetEverywhere(record);
+
+        setModel({ ...cleaned, updatedAt: nowIso, isSavedToSite: true });
         if (!preserveError) {
           setLoadError(null);
         }
@@ -136,6 +184,42 @@ export default function App() {
     [loadSampleData, model]
   );
 
+  const loadInitialSiteDataset = useCallback(async () => {
+    setIsLoading(true);
+    setLoadError(null);
+
+    try {
+      // 1. Try server-persisted dataset first (shared across browsers/sessions)
+      const serverRecord = await loadPersistedDatasetFromServer();
+      if (serverRecord) {
+        const hydrated = hydrateFromPersistedRecord(serverRecord);
+        if (hydrated) {
+          setModel(hydrated);
+          void savePersistedDatasetToIndexedDb(serverRecord);
+          setIsLoading(false);
+          return;
+        }
+      }
+
+      // 2. Fallback to browser IndexedDB if server had none yet (auto-resync to server)
+      const idbRecord = await loadPersistedDatasetFromIndexedDb();
+      if (idbRecord) {
+        const hydrated = hydrateFromPersistedRecord(idbRecord);
+        if (hydrated) {
+          setModel(hydrated);
+          void savePersistedDatasetToServer(idbRecord);
+          setIsLoading(false);
+          return;
+        }
+      }
+
+      // 3. First-time boot: load uploaded Case 1 CSV and persist to site
+      await loadCase1CsvAndSave(false);
+    } catch {
+      await loadCase1CsvAndSave(false);
+    }
+  }, [hydrateFromPersistedRecord, loadCase1CsvAndSave]);
+
   const fetchLiveSheet = useCallback(
     async (targetUrl: string, fallbackToSampleOnFirstLoad = false) => {
       const trimmed = targetUrl.trim();
@@ -144,7 +228,7 @@ export default function App() {
           type: 'bad_url',
           title: 'Invalid Apps Script URL',
           message:
-            'Enter a valid https:// Google Apps Script web app URL ending in /exec, or switch to sample data.',
+            'Enter a valid https:// Google Apps Script web app URL ending in /exec, or update the saved CSV dataset.',
         });
         if (fallbackToSampleOnFirstLoad && !model) {
           loadSampleData(true);
@@ -219,7 +303,8 @@ export default function App() {
           return;
         }
 
-        setModel(cleaned);
+        lastLivePayloadRef.current = json;
+        setModel({ ...cleaned, isSavedToSite: false });
         setLoadError(null);
       } catch (err) {
         const isAbort = err instanceof Error && err.name === 'AbortError';
@@ -239,9 +324,9 @@ export default function App() {
     [loadSampleData, model]
   );
 
-  // Initial load on mount: load the attached Case 1 CSV dataset directly
+  // Initial load on mount: load persisted site dataset (or seed Case 1 CSV on first boot)
   useEffect(() => {
-    void loadCase1Csv(false);
+    void loadInitialSiteDataset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -252,18 +337,101 @@ export default function App() {
   };
 
   const handleRefresh = () => {
-    if (model?.sourceType === 'csv') {
-      void loadCase1Csv(false);
-    } else if (model?.sourceType === 'sample' && !appsScriptUrl.trim()) {
-      loadSampleData(false);
-    } else {
+    if (model?.sourceType === 'live') {
       void fetchLiveSheet(appsScriptUrl, false);
+    } else {
+      void loadInitialSiteDataset();
     }
   };
 
-  const handleUseCase1Csv = () => {
-    void loadCase1Csv(false);
-  };
+  const handleUploadCsvFile = useCallback(
+    async (file: File): Promise<{ ok: boolean; errorMessage?: string }> => {
+      setIsSavingDataset(true);
+      try {
+        const csvText = await file.text();
+        const sheetName = file.name.replace(/\.csv$/i, '').trim() || 'Uploaded CSV Dataset';
+        const payload = parseCsvToSheetResponse(csvText, sheetName);
+        const { model: cleaned, error } = cleanAndValidateSheet(payload, 'uploaded');
+
+        if (error || !cleaned) {
+          const missing = error?.missingColumns?.length
+            ? ` Missing columns: ${error.missingColumns.join(', ')}.`
+            : '';
+          return {
+            ok: false,
+            errorMessage: `${error?.message || 'Unable to parse CSV file.'}${missing}`,
+          };
+        }
+
+        const nowIso = new Date().toISOString();
+        const record: PersistedDatasetRecord = {
+          sheetName: cleaned.sheetName,
+          sourceType: 'uploaded',
+          updatedAt: nowIso,
+          savedAt: nowIso,
+          csvText,
+        };
+
+        await persistDatasetEverywhere(record);
+        lastLivePayloadRef.current = null;
+        setModel({ ...cleaned, updatedAt: nowIso, isSavedToSite: true });
+        setLoadError(null);
+        return { ok: true };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Unable to read uploaded file.';
+        return { ok: false, errorMessage: msg };
+      } finally {
+        setIsSavingDataset(false);
+      }
+    },
+    []
+  );
+
+  const handleSaveCurrentLiveToSite = useCallback(async (): Promise<{
+    ok: boolean;
+    errorMessage?: string;
+  }> => {
+    if (!lastLivePayloadRef.current || !model) {
+      return { ok: false, errorMessage: 'No live sheet payload available to save.' };
+    }
+    setIsSavingDataset(true);
+    try {
+      const nowIso = new Date().toISOString();
+      const record: PersistedDatasetRecord = {
+        sheetName: model.sheetName,
+        sourceType: 'uploaded',
+        updatedAt: nowIso,
+        savedAt: nowIso,
+        payload: lastLivePayloadRef.current,
+      };
+      await persistDatasetEverywhere(record);
+      setModel((prev) =>
+        prev
+          ? {
+              ...prev,
+              sourceType: 'uploaded',
+              updatedAt: nowIso,
+              isSavedToSite: true,
+            }
+          : prev
+      );
+      return { ok: true };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to save dataset.';
+      return { ok: false, errorMessage: msg };
+    } finally {
+      setIsSavingDataset(false);
+    }
+  }, [model]);
+
+  const handleRestoreDefaultCsv = useCallback(async () => {
+    setIsSavingDataset(true);
+    try {
+      await loadCase1CsvAndSave(false);
+    } finally {
+      setIsSavingDataset(false);
+    }
+  }, [loadCase1CsvAndSave]);
 
   const { analytics, isComputing } = useAnalytics(
     model,
@@ -331,8 +499,11 @@ export default function App() {
           url={appsScriptUrl}
           onUrlSubmit={handleUrlSubmit}
           onRefresh={handleRefresh}
-          onUseCase1Csv={handleUseCase1Csv}
+          onUploadCsvFile={handleUploadCsvFile}
+          onSaveCurrentLiveToSite={handleSaveCurrentLiveToSite}
+          onRestoreDefaultCsv={handleRestoreDefaultCsv}
           isLoading={isLoading}
+          isSavingDataset={isSavingDataset}
           error={loadError}
           model={model}
           onViewFlaggedTransactions={() => {
@@ -357,9 +528,9 @@ export default function App() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           {Array.from({ length: 5 }).map((_, i) => (
             <div key={i} className="card-surface p-4 h-32 animate-pulse bg-white">
-              <div className="h-3 w-24 bg-[#EFE5D6] rounded" />
-              <div className="h-7 w-32 bg-[#EFE5D6] rounded mt-4" />
-              <div className="h-3 w-20 bg-[#EFE5D6] rounded mt-4" />
+              <div className="h-3 w-24 bg-[#F2E3DC] rounded" />
+              <div className="h-7 w-32 bg-[#F2E3DC] rounded mt-4" />
+              <div className="h-3 w-20 bg-[#F2E3DC] rounded mt-4" />
             </div>
           ))}
         </div>

@@ -40,7 +40,7 @@ function renderFormattedLine(line: string, key: string): React.ReactNode {
       {parts.map((part, idx) => {
         if (part.startsWith('**') && part.endsWith('**')) {
           return (
-            <strong key={idx} className="font-semibold text-[#2B1B0E]">
+            <strong key={idx} className="font-semibold text-[#280905]">
               {part.slice(2, -2)}
             </strong>
           );
@@ -49,7 +49,7 @@ function renderFormattedLine(line: string, key: string): React.ReactNode {
           return (
             <code
               key={idx}
-              className="px-1 py-0.5 rounded bg-[#EEDFC7]/70 border border-[#DFC9A6] font-mono text-[11px] text-[#533416]"
+              className="px-1 py-0.5 rounded bg-[#FCECE6] border border-[#F3C8BA] font-mono text-[11px] text-[#740A03]"
             >
               {part.slice(1, -1)}
             </code>
@@ -98,10 +98,10 @@ const AssistantMessageBody: React.FC<{ text: string }> = ({ text }) => {
       }
 
       blocks.push(
-        <div key={`tbl-${i}`} className="overflow-x-auto my-2 rounded-lg border border-[#E5D7C1]">
+        <div key={`tbl-${i}`} className="overflow-x-auto my-2 rounded-lg border border-[#E8D2C8]">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-[#F5EDE0] border-b border-[#E5D7C1] text-[#6B5744]">
+              <tr className="bg-[#F7ECE6] border-b border-[#E8D2C8] text-[#6E4B42]">
                 {headers.map((h, hi) => (
                   <th key={hi} className="py-1.5 px-2.5 font-semibold whitespace-nowrap">
                     {renderFormattedLine(h, `th-${hi}`)}
@@ -109,11 +109,11 @@ const AssistantMessageBody: React.FC<{ text: string }> = ({ text }) => {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EFE5D6]">
+            <tbody className="divide-y divide-[#F2E3DC]">
               {rows.map((r, ri) => (
-                <tr key={ri} className="bg-white hover:bg-[#FAF6EE]">
+                <tr key={ri} className="bg-white hover:bg-[#FBF6F3]">
                   {headers.map((_, ci) => (
-                    <td key={ci} className="py-1.5 px-2.5 text-[#2B1B0E] tabular-nums">
+                    <td key={ci} className="py-1.5 px-2.5 text-[#280905] tabular-nums">
                       {renderFormattedLine(r[ci] ?? '', `td-${ri}-${ci}`)}
                     </td>
                   ))}
@@ -130,7 +130,7 @@ const AssistantMessageBody: React.FC<{ text: string }> = ({ text }) => {
     if (/^#{1,4}\s+/.test(trimmed)) {
       const headingText = trimmed.replace(/^#{1,4}\s+/, '');
       blocks.push(
-        <h4 key={`h-${i}`} className="text-xs sm:text-sm font-semibold text-[#533416] pt-1">
+        <h4 key={`h-${i}`} className="text-xs sm:text-sm font-semibold text-[#740A03] pt-1">
           {renderFormattedLine(headingText, `ht-${i}`)}
         </h4>
       );
@@ -184,7 +184,7 @@ const AssistantMessageBody: React.FC<{ text: string }> = ({ text }) => {
     i++;
   }
 
-  return <div className="space-y-2 text-xs sm:text-sm text-[#2B1B0E]">{blocks}</div>;
+  return <div className="space-y-2 text-xs sm:text-sm text-[#280905]">{blocks}</div>;
 };
 
 export const AssistantPage: React.FC<AssistantPageProps> = ({
@@ -301,13 +301,13 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
       {/* Header Banner */}
       <section className="card-surface p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#EEDFC7] border border-[#DFC9A6] text-[#533416] flex items-center justify-center shrink-0">
-            <Sparkles className="w-5 h-5 text-[#8F5109]" />
+          <div className="w-10 h-10 rounded-xl bg-[#FCECE6] border border-[#F3C8BA] text-[#C3110C] flex items-center justify-center shrink-0">
+            <Sparkles className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-base font-semibold text-[#533416]">AI Assistance</h2>
-            <p className="text-xs sm:text-sm text-[#6B5744] mt-0.5">
-              Ask questions about <span className="font-medium text-[#2B1B0E]">{model.sheetName}</span>{' '}
+            <h2 className="text-base font-semibold text-[#740A03]">AI Assistance</h2>
+            <p className="text-xs sm:text-sm text-[#6E4B42] mt-0.5">
+              Ask questions about <span className="font-medium text-[#280905]">{model.sheetName}</span>{' '}
               ({analytics.matchingCount.toLocaleString()} of {model.totalCount.toLocaleString()}{' '}
               transactions matching · {filterSummary}).
             </p>
@@ -321,7 +321,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
               setMessages([]);
               setLastFailedQuestion(null);
             }}
-            className="h-8 px-3 rounded-lg border border-[#E5D7C1] bg-white text-xs font-medium text-[#6B5744] hover:text-[#2B1B0E] hover:bg-[#FAF6EE] inline-flex items-center gap-1.5 self-start sm:self-center cursor-pointer"
+            className="h-8 px-3 rounded-lg border border-[#E8D2C8] bg-white text-xs font-medium text-[#6E4B42] hover:text-[#280905] hover:bg-[#FBF6F3] inline-flex items-center gap-1.5 self-start sm:self-center cursor-pointer"
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span>Clear chat</span>
@@ -335,10 +335,10 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
           {messages.length === 0 ? (
             <div className="h-full flex flex-col justify-center items-center text-center py-6 space-y-5">
               <div className="max-w-lg space-y-1.5">
-                <p className="text-sm font-semibold text-[#533416]">
+                <p className="text-sm font-semibold text-[#740A03]">
                   Ask anything about Metro Superstore sales, stores, discounts, or salespeople
                 </p>
-                <p className="text-xs text-[#6B5744]">
+                <p className="text-xs text-[#6E4B42]">
                   Responses are grounded directly in your active filters and the {model.totalCount.toLocaleString()} loaded transactions.
                 </p>
               </div>
@@ -350,7 +350,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                     type="button"
                     onClick={() => void sendQuestion(prompt)}
                     disabled={isSending}
-                    className="p-3 rounded-xl border border-[#E5D7C1] bg-[#FAF6EE] hover:bg-[#EEDFC7] hover:border-[#CE7F20] text-xs font-medium text-[#2B1B0E] transition-colors text-left cursor-pointer disabled:opacity-50"
+                    className="p-3 rounded-xl border border-[#E8D2C8] bg-[#FBF6F3] hover:bg-[#FCECE6] hover:border-[#E6501B] text-xs font-medium text-[#280905] transition-colors text-left cursor-pointer disabled:opacity-50"
                   >
                     {prompt}
                   </button>
@@ -369,8 +369,8 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                   <div
                     className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
                       m.error
-                        ? 'bg-[#FDF1EE] text-[#B83A28]'
-                        : 'bg-[#EEDFC7] text-[#533416] border border-[#DFC9A6]'
+                        ? 'bg-[#FDF1F0] text-[#C3110C]'
+                        : 'bg-[#FCECE6] text-[#740A03] border border-[#F3C8BA]'
                     }`}
                   >
                     {m.error ? (
@@ -384,10 +384,10 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                 <div
                   className={`max-w-[85%] rounded-xl px-4 py-3 ${
                     m.role === 'user'
-                      ? 'bg-[#533416] text-white text-xs sm:text-sm'
+                      ? 'bg-[#740A03] text-white text-xs sm:text-sm'
                       : m.error
-                        ? 'bg-[#FDF1EE] border border-[#EBC5BE] text-[#B83A28] text-xs sm:text-sm'
-                        : 'bg-[#FAF6EE] border border-[#E5D7C1]'
+                        ? 'bg-[#FDF1F0] border border-[#F0B9B5] text-[#C3110C] text-xs sm:text-sm'
+                        : 'bg-[#FBF6F3] border border-[#E8D2C8]'
                   }`}
                 >
                   {m.role === 'user' ? (
@@ -399,7 +399,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                         <button
                           type="button"
                           onClick={() => void sendQuestion(lastFailedQuestion)}
-                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B83A28] hover:underline cursor-pointer"
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C3110C] hover:underline cursor-pointer"
                         >
                           <RotateCcw className="w-3.5 h-3.5" />
                           <span>Retry</span>
@@ -412,7 +412,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                 </div>
 
                 {m.role === 'user' && (
-                  <div className="w-8 h-8 rounded-lg bg-[#533416] text-[#EEDFC7] flex items-center justify-center shrink-0 mt-0.5">
+                  <div className="w-8 h-8 rounded-lg bg-[#280905] text-[#E6501B] flex items-center justify-center shrink-0 mt-0.5">
                     <User className="w-4 h-4" />
                   </div>
                 )}
@@ -422,10 +422,10 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
 
           {isSending && (
             <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-lg bg-[#EEDFC7] border border-[#DFC9A6] text-[#533416] flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-[#FCECE6] border border-[#F3C8BA] text-[#740A03] flex items-center justify-center shrink-0">
                 <Bot className="w-4 h-4" />
               </div>
-              <div className="rounded-xl px-4 py-3 bg-[#FAF6EE] border border-[#E5D7C1] text-xs text-[#6B5744] animate-pulse">
+              <div className="rounded-xl px-4 py-3 bg-[#FBF6F3] border border-[#E8D2C8] text-xs text-[#6E4B42] animate-pulse">
                 Analyzing dataset and generating response…
               </div>
             </div>
@@ -437,7 +437,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
         {/* Input Composer */}
         <form
           onSubmit={handleSubmit}
-          className="p-3 sm:p-4 border-t border-[#E5D7C1] bg-white rounded-b-[14px]"
+          className="p-3 sm:p-4 border-t border-[#E8D2C8] bg-white rounded-b-[14px]"
         >
           <div className="flex items-end gap-2">
             <label htmlFor="ai-assistant-input" className="sr-only">
@@ -451,12 +451,12 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
               onKeyDown={handleKeyDown}
               placeholder="Ask a question about the dataset (e.g., Compare Ottawa vs Toronto in 2025, or look up MS-001762)…"
               disabled={isSending}
-              className="flex-1 resize-none rounded-lg border border-[#E5D7C1] bg-[#FAF6EE] px-3 py-2 text-xs sm:text-sm text-[#2B1B0E] placeholder-[#6B5744] focus:bg-white transition-colors"
+              className="flex-1 resize-none rounded-lg border border-[#E8D2C8] bg-[#FBF6F3] px-3 py-2 text-xs sm:text-sm text-[#280905] placeholder-[#6E4B42] focus:bg-white transition-colors"
             />
             <button
               type="submit"
               disabled={isSending || !input.trim()}
-              className="h-10 px-4 rounded-lg bg-[#533416] text-white text-xs sm:text-sm font-medium hover:bg-[#3F260E] disabled:opacity-50 transition-colors inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+              className="h-10 px-4 rounded-lg bg-[#740A03] text-white text-xs sm:text-sm font-medium hover:bg-[#590702] disabled:opacity-50 transition-colors inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
             >
               <Send className="w-3.5 h-3.5" />
               <span>Ask</span>

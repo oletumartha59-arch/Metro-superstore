@@ -134,8 +134,20 @@ export interface FactSalesRow {
   isVerified: boolean;
 }
 
+export type DatasetSourceType = 'live' | 'csv' | 'uploaded' | 'sample';
+
+export interface PersistedDatasetRecord {
+  sheetName: string;
+  sourceType: 'csv' | 'uploaded' | 'live';
+  updatedAt: string;
+  savedAt: string;
+  csvText?: string;
+  payload?: RawSheetResponse;
+}
+
 export interface SalesStarModel {
-  sourceType: 'live' | 'csv' | 'sample';
+  sourceType: DatasetSourceType;
+  isSavedToSite?: boolean;
   sheetName: string;
   updatedAt: string;
   loadedAt: string;

@@ -45,21 +45,21 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
   const activeNav = NAV_ITEMS.find((n) => n.id === activePage) ?? NAV_ITEMS[0];
 
   return (
-    <div className="min-h-screen bg-[#FAF6EE] text-[#2B1B0E] flex flex-col md:flex-row">
-      {/* Desktop & Tablet Sidebar (Deep Espresso #533416 with Warm Oat #EEDFC7 & Amber #CE7F20 accents) */}
+    <div className="min-h-screen bg-[#FBF6F3] text-[#280905] flex flex-col md:flex-row">
+      {/* Desktop & Tablet Sidebar (#280905 Deep Mahogany with #740A03, #C3110C, #E6501B accents) */}
       <aside
         aria-label="Primary navigation"
-        className="hidden md:flex md:w-16 lg:w-60 shrink-0 flex-col bg-[#533416] text-[#EEDFC7] border-r border-[#3F260E] sticky top-0 h-screen"
+        className="hidden md:flex md:w-16 lg:w-60 shrink-0 flex-col bg-[#280905] text-[#FCECE6] border-r border-[#49120A] sticky top-0 h-screen"
       >
-        <div className="h-16 px-3.5 lg:px-4 flex items-center border-b border-[#6A4521]">
-          <div className="w-8 h-8 rounded-lg bg-[#CE7F20] text-[#2B1B0E] flex items-center justify-center font-bold text-sm shrink-0 shadow-sm ring-1 ring-[#EEDFC7]/40">
+        <div className="h-16 px-3.5 lg:px-4 flex items-center border-b border-[#52150B]">
+          <div className="w-8 h-8 rounded-lg bg-[#E6501B] text-[#280905] flex items-center justify-center font-bold text-sm shrink-0 shadow-sm ring-1 ring-[#FCECE6]/35">
             M
           </div>
           <div className="hidden lg:block ml-3 min-w-0">
             <h1 className="text-sm font-bold text-white tracking-tight truncate">
               Metro Superstore
             </h1>
-            <p className="text-[11px] text-[#EEDFC7]/80 truncate">Retail Sales Analytics</p>
+            <p className="text-[11px] text-[#F5C9B8] truncate">Retail Sales Analytics</p>
           </div>
         </div>
 
@@ -76,19 +76,19 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
                 aria-current={isActive ? 'page' : undefined}
                 className={`relative w-full flex items-center justify-center lg:justify-start gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors cursor-pointer whitespace-nowrap ${
                   isActive
-                    ? 'bg-[#EEDFC7] text-[#533416] font-semibold shadow-sm'
-                    : 'text-[#EEDFC7]/85 font-medium hover:bg-[#64401D] hover:text-white'
+                    ? 'bg-[#740A03] text-white font-semibold shadow-sm'
+                    : 'text-[#F5D6C9] font-medium hover:bg-[#421009] hover:text-white'
                 }`}
               >
                 {isActive && (
                   <span
                     aria-hidden="true"
-                    className="hidden lg:block absolute left-1 top-2 bottom-2 w-1 rounded-full bg-[#CE7F20]"
+                    className="hidden lg:block absolute left-1 top-2 bottom-2 w-1 rounded-full bg-[#E6501B]"
                   />
                 )}
                 <Icon
                   className={`w-4 h-4 shrink-0 ${
-                    isActive ? 'text-[#8F5109]' : 'text-[#EEDFC7]/80'
+                    isActive ? 'text-[#E6501B]' : 'text-[#E8B7A6]'
                   }`}
                 />
                 <span className="hidden lg:inline truncate">{item.label}</span>
@@ -97,10 +97,10 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
           })}
         </nav>
 
-        <div className="hidden lg:block p-4 border-t border-[#6A4521] text-[11px] text-[#EEDFC7]/75 space-y-1">
+        <div className="hidden lg:block p-4 border-t border-[#52150B] text-[11px] text-[#E8B7A6] space-y-1">
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-[#607938] shrink-0" aria-hidden="true" />
-            <span className="font-medium text-[#EEDFC7]">Canadian Retail Chain</span>
+            <span className="w-2 h-2 rounded-full bg-[#E6501B] shrink-0" aria-hidden="true" />
+            <span className="font-medium text-[#FCECE6]">Canadian Retail Chain</span>
           </div>
           <p className="pl-4">All figures in CAD (net of discount)</p>
         </div>
@@ -108,28 +108,28 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
 
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col pb-20 md:pb-8">
-        <header className="px-4 sm:px-6 py-3 flex items-center justify-between bg-[#533416] text-[#EEDFC7] md:hidden">
+        <header className="px-4 sm:px-6 py-3 flex items-center justify-between bg-[#280905] text-[#FCECE6] md:hidden">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-[#CE7F20] text-[#2B1B0E] flex items-center justify-center font-bold text-sm shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-[#E6501B] text-[#280905] flex items-center justify-center font-bold text-sm shrink-0">
               M
             </div>
             <div className="min-w-0">
               <h1 className="text-sm font-bold text-white truncate">
                 Metro Superstore
               </h1>
-              <p className="text-[11px] text-[#EEDFC7]/80 truncate">{activeNav.label}</p>
+              <p className="text-[11px] text-[#F5C9B8] truncate">{activeNav.label}</p>
             </div>
           </div>
         </header>
 
         <main className="flex-1 px-4 sm:px-6 pt-3 sm:pt-5 space-y-4 max-w-[1440px] w-full mx-auto">
-          <div className="hidden md:flex items-center justify-between border-b border-[#E5D7C1] pb-2.5">
-            <div className="flex items-center gap-2 text-xs text-[#6B5744]">
-              <span className="font-medium text-[#533416]">Metro Superstore</span>
+          <div className="hidden md:flex items-center justify-between border-b border-[#E8D2C8] pb-2.5">
+            <div className="flex items-center gap-2 text-xs text-[#6E4B42]">
+              <span className="font-semibold text-[#280905]">Metro Superstore</span>
               <span aria-hidden="true">/</span>
-              <span className="font-semibold text-[#8F5109]">{activeNav.label}</span>
+              <span className="font-semibold text-[#C3110C]">{activeNav.label}</span>
             </div>
-            <span className="text-xs text-[#6B5744]">Regional Sales Intelligence · CAD</span>
+            <span className="text-xs text-[#6E4B42]">Regional Sales Intelligence · CAD</span>
           </div>
 
           {topSlot}
@@ -141,7 +141,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
       {/* Mobile Bottom Navigation Bar (< md) */}
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-[#E5D7C1] grid grid-cols-7 h-14 shadow-[0_-2px_10px_rgba(83,52,22,0.06)]"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-[#E8D2C8] grid grid-cols-7 h-14 shadow-[0_-2px_10px_rgba(40,9,5,0.08)]"
       >
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
@@ -153,16 +153,16 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
               onClick={() => onSelectPage(item.id)}
               aria-current={isActive ? 'page' : undefined}
               className={`relative flex flex-col items-center justify-center gap-0.5 text-[10px] cursor-pointer ${
-                isActive ? 'text-[#533416] font-semibold bg-[#FAF6EE]' : 'text-[#6B5744] font-medium'
+                isActive ? 'text-[#740A03] font-semibold bg-[#FCECE6]' : 'text-[#6E4B42] font-medium'
               }`}
             >
               {isActive && (
                 <span
                   aria-hidden="true"
-                  className="absolute top-0 inset-x-2 h-0.5 rounded-full bg-[#CE7F20]"
+                  className="absolute top-0 inset-x-2 h-0.5 rounded-full bg-[#C3110C]"
                 />
               )}
-              <Icon className={`w-4 h-4 ${isActive ? 'text-[#8F5109]' : ''}`} />
+              <Icon className={`w-4 h-4 ${isActive ? 'text-[#C3110C]' : ''}`} />
               <span className="truncate max-w-full px-0.5">{item.shortLabel}</span>
             </button>
           );

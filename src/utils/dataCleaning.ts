@@ -1,6 +1,7 @@
 import {
   COLUMN_ALIASES,
   CanonicalColumn,
+  DatasetSourceType,
   DateDim,
   FactSalesRow,
   LoadError,
@@ -157,7 +158,7 @@ function getIsoWeekKey(dateMs: number): string {
 
 export function cleanAndValidateSheet(
   payload: RawSheetResponse,
-  sourceType: 'live' | 'csv' | 'sample'
+  sourceType: DatasetSourceType
 ): { model?: SalesStarModel; error?: LoadError } {
   if (!payload || typeof payload !== 'object') {
     return {
