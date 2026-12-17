@@ -104,12 +104,20 @@ export function parseFlexibleDate(val: unknown): { dateKey: string; dateMs: numb
     return null;
   }
 
-  // dd/mm/yyyy or dd-mm-yyyy
-  const dmyMatch = raw.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
-  if (dmyMatch) {
-    const day = Number(dmyMatch[1]);
-    const m = Number(dmyMatch[2]);
-    const y = Number(dmyMatch[3]);
+  // mm/dd/yyyy, dd/mm/yyyy, or dd-mm-yyyy
+  const slashOrDashMatch = raw.match(/^(\d{1,2})([/-])(\d{1,2})\2(\d{4})$/);
+  if (slashOrDashMatch) {
+    const first = Number(slashOrDashMatch[1]);
+    const sep = slashOrDashMatch[2];
+    const second = Number(slashOrDashMatch[3]);
+    const y = Number(slashOrDashMatch[4]);
+
+    // If second > 12, it must be M/D/YYYY; if first > 12, it must be D/M/YYYY;
+    // otherwise slashes default to M/D/YYYY and dashes default to D-M-YYYY.
+    const isMdy = second > 12 || (first <= 12 && sep === '/');
+    const m = isMdy ? first : second;
+    const day = isMdy ? second : first;
+
     if (m >= 1 && m <= 12 && day >= 1 && day <= 31) {
       const ms = Date.UTC(y, m - 1, day);
       const check = new Date(ms);
@@ -130,9 +138,10 @@ export function parseFlexibleDate(val: unknown): { dateKey: string; dateMs: numb
   // Fallback standard Date parse for e.g. "15 Nov 2026" or GMT strings
   const parsed = new Date(raw);
   if (!Number.isNaN(parsed.getTime())) {
-    const y = parsed.getUTCFullYear();
-    const m = parsed.getUTCMonth() + 1;
-    const day = parsed.getUTCDate();
+    const hasExplicitTz = /Z|GMT|UTC|[+-]\d{2}:?\d{2}$/i.test(raw);
+    const y = hasExplicitTz ? parsed.getUTCFullYear() : parsed.getFullYear();
+    const m = (hasExplicitTz ? parsed.getUTCMonth() : parsed.getMonth()) + 1;
+    const day = hasExplicitTz ? parsed.getUTCDate() : parsed.getDate();
     return {
       dateKey: `${y}-${pad2(m)}-${pad2(day)}`,
       dateMs: Date.UTC(y, m - 1, day),
